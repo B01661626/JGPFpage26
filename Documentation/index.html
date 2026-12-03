@@ -6,7 +6,138 @@
     <title>Documentation</title>
     <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
-    hello
+
+<header>
+
+    <h1>Element 5 Documentation</h1>
+
+    <p>BabylonJS Multi-Scene Survival Game</p>
+
+</header>
+
+<nav>
+
+    <a href="#overview">Overview</a>
+    <a href="#scene1">Scene 1</a>
+    <a href="#scene2">Scene 2</a>
+    <a href="#code">Code Structure</a>
+    <a href="#assets">Assets</a>
+
+</nav>
+
+<div class="container">
+
+<section id="overview">
+
+    <h2>Project Overview</h2>
+
+    <p>
+        Element 5 was designed as a multi-scene BabylonJS game experience.
+        The player begins on a ship in the middle of an ocean, collects
+        floating buoys and eventually triggers a tsunami event which
+        transitions into a second survival scene. I wanted to combine everything
+        I had learned about BabylonJS into a single project and expand upon
+        it with some new features.
+    </p>
+
+    <div class="highlight">
+
+        <h3>Key Features</h3>
+
+        <ul>
+            <li>Multiple BabylonJS scenes</li>
+            <li>Scene transitions</li>
+            <li>3D asset loading</li>
+            <li>Ocean wave simulation</li>
+            <li>Player controls</li>
+            <li>Collectables</li>
+            <li>Collision detection</li>
+            <li>GUI implementation</li>
+            <li>Game progression system</li>
+        </ul>
+
+    </div>
+
+</section>
+
+<section id="scene1">
+
+    <h2>Scene 1 - Ocean Exploration</h2>
+
+    <img src="images/scene1.png" alt="Scene 1 Screenshot">
+
+    <p>
+        Scene 1 was designed to introduce the player to the game world and provide an opportunity to explore the ocean environment. 
+        The player begins aboard a pirate ship and is tasked with collecting floating buoys spread across the water.
+
+        This scene demonstrates several technical features including animated water, GLB model loading, 
+        keyboard-controlled movement, collision detection and event-driven gameplay. 
+        The ocean environment was chosen because it provided an interesting setting in which to experiment with vertex animations and moving objects.
+
+        The collection mechanic also provides a clear objective for the player. 
+        Instead of simply sailing around the environment, the user has a goal to work towards which helps create engagement and progression.
+    </p>
+
+    <h3>Wave Simulation</h3>
+
+    <p>
+        The water is created using a highly subdivided ground mesh whose
+        vertices are updated every frame.
+    </p>
+
+    <pre><code>
+positions[i + 1] =
+    Math.sin(x * 2 + time * 2) * 0.1 +
+    Math.cos(z * 2 + time * 1.5) * 0.1 +
+    Math.sin((x + z) * 3 + time * 3) * 0.0
+    /code></pre>
+
+    <p>
+
+        This combines several mathematical wave functions together.
+        By layering multiple sine and cosine functions the water appears
+        more natural and less repetitive.
+
+    </p>
+
+    <h3>Ship Loading</h3>
+
+    <p>
+
+        A pirate ship model was imported into BabylonJS using
+        AssetsManager.
+
+    </p>
+
+    <pre><code>
+const shipTask = assetsManager.addMeshTask(
+    "ship task",
+    "",
+    "assets/models/",
+    "pirate_ship_LowPoly.glb"
+);
+    </code></pre>
+
+    <p>
+
+        Using external models allowed the project to look significantly
+        more realistic than using basic primitive meshes.
+
+    </p>
+
+    <h3>Ship Controls</h3>
+
+    <p>
+        The ship is controlled using the keyboard. The player can move
+        forward, backward, and rotate left or right. The ship's movement
+        is based on its current rotation and speed.
+    </p>
+
+    
+</head>
+<body>
+    
 </body>
 </html>
