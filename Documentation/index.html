@@ -80,6 +80,27 @@
         Instead of simply sailing around the environment, the user has a goal to work towards which helps create engagement and progression.
     </p>
 
+    <h3>Animated Waves</h3>
+
+    <p>The ocean was created using an updatable ground mesh.
+       The mesh contains many subdivisions which allows the vertices to be modified every frame.
+    </p>
+
+    <pre><code>
+    const ground = MeshBuilder.CreateGround(
+    "water",
+    {
+        width: 48,
+        height: 48,
+        subdivisions: 300,
+        updatable: true,
+    },
+    scene
+   );
+   </code></pre>
+
+   <p>The high subdivision count provides enough vertices to produce realistic wave motion.</p>
+
     <h3>Wave Simulation</h3>
 
     <p>
@@ -88,7 +109,7 @@
     </p>
 
     <pre><code>
-positions[i + 1] =
+    positions[i + 1] =
     Math.sin(x * 2 + time * 2) * 0.1 +
     Math.cos(z * 2 + time * 1.5) * 0.1 +
     Math.sin((x + z) * 3 + time * 3) * 0.0
@@ -112,12 +133,12 @@ positions[i + 1] =
     </p>
 
     <pre><code>
-const shipTask = assetsManager.addMeshTask(
+     const shipTask = assetsManager.addMeshTask(
     "ship task",
     "",
     "assets/models/",
     "pirate_ship_LowPoly.glb"
-);
+    );
     </code></pre>
 
     <p>
@@ -135,7 +156,86 @@ const shipTask = assetsManager.addMeshTask(
         is based on its current rotation and speed.
     </p>
 
+    <pre><code>
+    scene.onKeyboardObservable.add((keyboardInfo) => {
+
+    const key =
+        keyboardInfo.event.key.toLowerCase();
+
+});
     </code></pre>
+
+    <p> 
+        Movement controls are:
+
+        W - Move Forward
+        S - Move Backwards
+        A - Turn Left
+        D - Turn Right
+    </p>
+
+    <p>Movement is calculated relative to the direction the ship is facing.</p>
+
+    <pre><code>
+        const forward =
+        ship.forward.scale(speed);
+
+        ship.position.addInPlace(forward);
+    </code></pre>
+
+    <h3>Collectible Objects</h3>
+
+    <p>
+
+        Floating buoys were created using a simple cube mesh.
+        The buoys are positioned randomly across the water and the player
+        must collect them in order to progress through the game.
+
+    </p>
+
+    <pre><code>
+        for (let i = 0; i < 20; i++) {
+
+    const buoy =
+        MeshBuilder.CreateBox(
+            `buoy${i}`,
+            { size: 0.3 },
+            scene
+        );
+    }
+    </code></pre>
+
+    <p>
+        Collision detection is used to determine whether the player has collected a buoy.
+    </p>
+
+    <pre><code>
+      const distance =
+     Vector3.Distance(
+        ship.position,
+        buoy.mesh.position
+    );
+    </code></pre>  
+
+    <p> 
+        If the distance becomes small enough, the buoy is removed and the score increases.
+    </p>
+
+    <pre><code>
+        if (distance < 1.5) {
+
+         buoy.mesh.setEnabled(
+        false
+        );
+
+        score++;
+
+        console.log(
+        "Score:",
+         score
+        );
+    </code></pre>
+    
 
     <section>
 
@@ -154,7 +254,7 @@ const shipTask = assetsManager.addMeshTask(
     </p>
 
     <pre><code>
-if (score >= 5 && !waveSpawned) {
+    if (score >= 5 && !waveSpawned) {
 
     waveSpawned = true;
 
@@ -162,7 +262,7 @@ if (score >= 5 && !waveSpawned) {
         scene,
         ship
     );
-}
+    }
     </code></pre>
 
     <p>
@@ -173,16 +273,27 @@ if (score >= 5 && !waveSpawned) {
     </p>
 
     <pre><code>
-wave.position.x += 0.15;
+     wave.position.x += 0.15;
     </code></pre>
 
     <p>
 
         When the wave collides with the ship, the game transitions to the
-        next scene. This approach makes the story feel more connected and
-        provides a clear progression between gameplay stages.
+        next scene. 
 
     </p>
+
+    <pre><code>
+         sceneChanging = true;
+
+    if (distance < 12) {
+
+    console.log("Ship hit!");
+    console.log("Calling switchScene");
+
+    switchScene(1);
+    }
+    </code></pre>
 
 </section>
 
@@ -244,9 +355,20 @@ const island = MeshBuilder.CreateCylinder(
 ship.position =
     new Vector3(
         -4,
-        0,
-        0
+        -0.3,
+        -2
     );
+
+    ship.rotation.x =
+    Math.PI / 12;
+
+       
+    ship.rotation.z =
+     Math.PI / 2.5;
+
+        
+    ship.rotation.y =
+     Math.PI / 4;
     </code></pre>   
 
     
