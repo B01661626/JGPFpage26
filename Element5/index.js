@@ -318194,198 +318194,6 @@ function switchScene(index) {
   changeScene?.(index);
 }
 
-// scene1/createStartScene.ts
-function createCamera(scene) {
-  const camera = new ArcRotateCamera("camera1", 127 / 180 * Math.PI, 65.7 / 180 * Math.PI, 20, Vector3.Zero(), scene);
-  camera.attachControl();
-  camera.lowerBetaLimit = 0.1;
-  camera.upperBetaLimit = Math.PI / 2.2;
-  camera.wheelPrecision = 512;
-  camera.pinchPrecision = 1024;
-  camera.attachControl();
-  return camera;
-}
-function createLights(scene) {
-  const sun = new DirectionalLight("Sun", new Vector3(-2, -1, 2.5), scene);
-  sun.intensity = 2;
-  const hemi = new HemisphericLight("Hemi", new Vector3(0, 1, 0), scene);
-  hemi.intensity = 0.7;
-  return hemi;
-}
-function createSky(scene) {
-  const skybox = MeshBuilder.CreateBox("skyBox", { size: 150 }, scene);
-  const skyboxMaterial = new StandardMaterial("skyBox", scene);
-  skyboxMaterial.backFaceCulling = false;
-  skyboxMaterial.reflectionTexture = new CubeTexture("assets/skybox/skybox", scene);
-  skyboxMaterial.reflectionTexture.coordinatesMode = Texture.SKYBOX_MODE;
-  skyboxMaterial.diffuseColor = new Color3(0, 0, 0);
-  skyboxMaterial.specularColor = new Color3(0, 0, 0);
-  skybox.material = skyboxMaterial;
-  return skybox;
-}
-function createWaterGround(scene) {
-  const ground = MeshBuilder.CreateGround("water", {
-    width: 48,
-    height: 48,
-    subdivisions: 300,
-    updatable: true
-  }, scene);
-  const waterMat = new StandardMaterial("waterMat", scene);
-  waterMat.alpha = 0.85;
-  waterMat.diffuseColor = new Color3(0.1, 0.4, 0.8);
-  waterMat.specularColor = new Color3(1, 1, 1);
-  ground.material = waterMat;
-  return ground;
-}
-function createShip(scene, camera, buoys) {
-  const assetsManager = new AssetsManager(scene);
-  const keys = {};
-  let score = 0;
-  let waveSpawned = false;
-  scene.onKeyboardObservable.add((keyboardInfo) => {
-    const key = keyboardInfo.event.key.toLowerCase();
-    if (keyboardInfo.type === KeyboardEventTypes.KEYDOWN) {
-      keys[key] = true;
-      console.log("Down:", key);
-    }
-    if (keyboardInfo.type === KeyboardEventTypes.KEYUP) {
-      keys[key] = false;
-    }
-  });
-  const shipTask = assetsManager.addMeshTask("ship task", "", "assets/models/", "pirate_ship_LowPoly.glb");
-  shipTask.onSuccess = (task) => {
-    console.log(task.loadedMeshes);
-    const ship = task.loadedMeshes[0];
-    if (!ship) {
-      return;
-    }
-    ship.position = new Vector3(0, 0.5, 0);
-    ship.scaling = new Vector3(0.5, 0.5, 0.5);
-    camera.lockedTarget = ship;
-    scene.onBeforeRenderObservable.add(() => {
-      const time = performance.now() * 0.001;
-      const speed = 0.05;
-      if (keys["a"]) {
-        ship.rotate(Vector3.Up(), -0.03);
-      }
-      if (keys["d"]) {
-        ship.rotate(Vector3.Up(), 0.03);
-      }
-      if (keys["s"]) {
-        const forward = ship.forward.scale(speed);
-        ship.position.addInPlace(forward);
-      }
-      if (keys["w"]) {
-        const backward = ship.forward.scale(-speed);
-        ship.position.addInPlace(backward);
-      }
-      const waveHeight = Math.sin(ship.position.x * 2 + time * 2) * 0.1 + Math.cos(ship.position.z * 2 + time * 1.5) * 0.1 + Math.sin((ship.position.x + ship.position.z) * 3 + time * 3) * 0.03;
-      ship.position.y = waveHeight + 0.5;
-      ship.rotation.x = Math.cos(time * 0.8) * 0.02;
-      ship.rotation.z = Math.sin(time) * 0.03;
-      buoys.forEach((buoy) => {
-        if (!buoy.mesh.isEnabled()) {
-          return;
-        }
-        const distance = Vector3.Distance(ship.position, buoy.mesh.position);
-        if (distance < 1.5) {
-          buoy.mesh.setEnabled(false);
-          score++;
-          console.log("Score:", score);
-          if (score >= 5 && !waveSpawned) {
-            waveSpawned = true;
-            spawnTsunami(scene, ship);
-          }
-        }
-      });
-    });
-  };
-  assetsManager.load();
-}
-function animateWaves(scene, ground, buoys) {
-  const originalPositions = ground.getVerticesData(VertexBuffer.PositionKind).slice();
-  scene.onBeforeRenderObservable.add(() => {
-    const positions = ground.getVerticesData(VertexBuffer.PositionKind);
-    if (!positions) {
-      return;
-    }
-    const time = performance.now() * 0.001;
-    for (let i = 0;i < positions.length; i += 3) {
-      const x = originalPositions[i] ?? 0;
-      const z = originalPositions[i + 2] ?? 0;
-      positions[i + 1] = Math.sin(x * 2 + time * 2) * 0.1 + Math.cos(z * 2 + time * 1.5) * 0.1 + Math.sin((x + z) * 3 + time * 3) * 0.03;
-    }
-    buoys.forEach((buoy, index) => {
-      const waveHeight = Math.sin(buoy.baseX * 1.5 + time * 1.5) * 0.08 + Math.cos(buoy.baseZ * 1.8 + time * 1.2) * 0.06 + Math.sin((buoy.baseX + buoy.baseZ) * 3 + time * 3) * 0.03;
-      buoy.mesh.position.y = waveHeight + 0.5;
-      buoy.mesh.position.x = buoy.baseX + Math.sin(time * 0.2 + index) * 0.5;
-      buoy.mesh.position.z = buoy.baseZ + Math.cos(time * 0.15 + index) * 0.5;
-      buoy.mesh.rotation.x = Math.sin(time * 2 + index) * 0.08;
-      buoy.mesh.rotation.z = Math.cos(time * 1.5 + index) * 0.08;
-    });
-    ground.updateVerticesData(VertexBuffer.PositionKind, positions);
-    const indices = ground.getIndices();
-    if (indices) {
-      const normals = [];
-      VertexData.ComputeNormals(positions, indices, normals);
-      ground.updateVerticesData(VertexBuffer.NormalKind, normals);
-    }
-  });
-}
-function createBuoys(scene) {
-  const buoys = [];
-  for (let i = 0;i < 20; i++) {
-    const buoy = MeshBuilder.CreateBox(`buoy${i}`, { size: 0.3 }, scene);
-    const baseX = Math.random() * 48 - 24;
-    const baseZ = Math.random() * 48 - 24;
-    buoy.position.x = baseX;
-    buoy.position.z = baseZ;
-    buoy.position.y = 0.1;
-    buoys.push({ mesh: buoy, baseX, baseZ });
-  }
-  return buoys;
-}
-function spawnTsunami(scene, ship) {
-  let sceneChanging = false;
-  const wave = MeshBuilder.CreateBox("tsunami", {
-    width: 40,
-    height: 15,
-    depth: 40
-  }, scene);
-  const waveMat = new StandardMaterial("waveMat", scene);
-  waveMat.diffuseColor = new Color3(0, 0.3, 1);
-  waveMat.alpha = 0.8;
-  wave.material = waveMat;
-  wave.position = new Vector3(-50, 7, ship.position.z);
-  scene.onBeforeRenderObservable.add(() => {
-    wave.position.x += 0.15;
-    const distance = Vector3.Distance(wave.position, ship.position);
-    if (distance < 12 && !sceneChanging) {
-      sceneChanging = true;
-      if (distance < 12) {
-        console.log("Ship hit!");
-        console.log("Calling switchScene");
-        switchScene(1);
-      }
-    }
-  });
-}
-function createStartScene(engine) {
-  const sceneData = {
-    scene: new Scene(engine),
-    skybox: null,
-    ship: undefined
-  };
-  sceneData.light = createLights(sceneData.scene);
-  sceneData.camera = createCamera(sceneData.scene);
-  sceneData.ground = createWaterGround(sceneData.scene);
-  sceneData.skybox = createSky(sceneData.scene);
-  const buoys = createBuoys(sceneData.scene);
-  animateWaves(sceneData.scene, sceneData.ground, buoys);
-  sceneData.ship = createShip(sceneData.scene, sceneData.camera, buoys);
-  return sceneData;
-}
-
 // ../node_modules/@babylonjs/gui/2D/controls/rectangle.pure.js
 init_tslib_es6();
 
@@ -335384,11 +335192,226 @@ RegisterMRDLSliderThumbMaterial();
 init_mrdlBackplate_fragment();
 init_mrdlBackplate_vertex();
 RegisterMRDLBackplateMaterial();
+// scene1/createStartScene.ts
+function createCamera(scene) {
+  const camera = new ArcRotateCamera("camera1", 127 / 180 * Math.PI, 65.7 / 180 * Math.PI, 20, Vector3.Zero(), scene);
+  camera.attachControl();
+  camera.lowerBetaLimit = 0.1;
+  camera.upperBetaLimit = Math.PI / 2.2;
+  camera.wheelPrecision = 512;
+  camera.pinchPrecision = 1024;
+  camera.attachControl();
+  return camera;
+}
+function createUI(scene) {
+  const ui = AdvancedDynamicTexture.CreateFullscreenUI("UI", true, scene);
+  const tsunamiWarning = new TextBlock;
+  tsunamiWarning.text = "⚠ TSUNAMI APPROACHING ⚠";
+  tsunamiWarning.color = "red";
+  tsunamiWarning.fontSize = 48;
+  tsunamiWarning.isVisible = false;
+  ui.addControl(tsunamiWarning);
+  return tsunamiWarning;
+}
+function createLights(scene) {
+  const sun = new DirectionalLight("Sun", new Vector3(-2, -1, 2.5), scene);
+  sun.intensity = 2;
+  const hemi = new HemisphericLight("Hemi", new Vector3(0, 1, 0), scene);
+  hemi.intensity = 0.7;
+  return hemi;
+}
+function createSky(scene) {
+  const skybox = MeshBuilder.CreateBox("skyBox", { size: 150 }, scene);
+  const skyboxMaterial = new StandardMaterial("skyBox", scene);
+  skyboxMaterial.backFaceCulling = false;
+  skyboxMaterial.reflectionTexture = new CubeTexture("assets/skybox/skybox", scene);
+  skyboxMaterial.reflectionTexture.coordinatesMode = Texture.SKYBOX_MODE;
+  skyboxMaterial.diffuseColor = new Color3(0, 0, 0);
+  skyboxMaterial.specularColor = new Color3(0, 0, 0);
+  skybox.material = skyboxMaterial;
+  return skybox;
+}
+function createWaterGround(scene) {
+  const ground = MeshBuilder.CreateGround("water", {
+    width: 48,
+    height: 48,
+    subdivisions: 300,
+    updatable: true
+  }, scene);
+  const waterMat = new StandardMaterial("waterMat", scene);
+  waterMat.alpha = 0.85;
+  waterMat.diffuseColor = new Color3(0.1, 0.4, 0.8);
+  waterMat.specularColor = new Color3(1, 1, 1);
+  ground.material = waterMat;
+  return ground;
+}
+function createShip(scene, camera, buoys, tsunamiWarning) {
+  const assetsManager = new AssetsManager(scene);
+  const keys = {};
+  let score = 0;
+  let waveSpawned = false;
+  scene.onKeyboardObservable.add((keyboardInfo) => {
+    const key = keyboardInfo.event.key.toLowerCase();
+    if (keyboardInfo.type === KeyboardEventTypes.KEYDOWN) {
+      keys[key] = true;
+      console.log("Down:", key);
+    }
+    if (keyboardInfo.type === KeyboardEventTypes.KEYUP) {
+      keys[key] = false;
+    }
+  });
+  const shipTask = assetsManager.addMeshTask("ship task", "", "assets/models/", "pirate_ship_LowPoly.glb");
+  shipTask.onSuccess = (task) => {
+    console.log(task.loadedMeshes);
+    const ship = task.loadedMeshes[0];
+    if (!ship) {
+      return;
+    }
+    ship.position = new Vector3(0, 0.5, 0);
+    ship.scaling = new Vector3(0.5, 0.5, 0.5);
+    camera.lockedTarget = ship;
+    scene.onBeforeRenderObservable.add(() => {
+      const time = performance.now() * 0.001;
+      const speed = 0.05;
+      if (keys["a"]) {
+        ship.rotate(Vector3.Up(), -0.03);
+      }
+      if (keys["d"]) {
+        ship.rotate(Vector3.Up(), 0.03);
+      }
+      if (keys["s"]) {
+        const forward = ship.forward.scale(speed);
+        ship.position.addInPlace(forward);
+      }
+      if (keys["w"]) {
+        const backward = ship.forward.scale(-speed);
+        ship.position.addInPlace(backward);
+      }
+      const waveHeight = Math.sin(ship.position.x * 2 + time * 2) * 0.1 + Math.cos(ship.position.z * 2 + time * 1.5) * 0.1 + Math.sin((ship.position.x + ship.position.z) * 3 + time * 3) * 0.03;
+      ship.position.y = waveHeight + 0.5;
+      ship.rotation.x = Math.cos(time * 0.8) * 0.02;
+      ship.rotation.z = Math.sin(time) * 0.03;
+      buoys.forEach((buoy) => {
+        if (!buoy.mesh.isEnabled()) {
+          return;
+        }
+        const distance = Vector3.Distance(ship.position, buoy.mesh.position);
+        if (distance < 1.5) {
+          buoy.mesh.setEnabled(false);
+          score++;
+          console.log("Score:", score);
+          if (score >= 5 && !waveSpawned) {
+            waveSpawned = true;
+            tsunamiWarning.isVisible = true;
+            spawnTsunami(scene, ship);
+          }
+        }
+      });
+    });
+  };
+  assetsManager.load();
+}
+function animateWaves(scene, ground, buoys) {
+  const originalPositions = ground.getVerticesData(VertexBuffer.PositionKind).slice();
+  scene.onBeforeRenderObservable.add(() => {
+    const positions = ground.getVerticesData(VertexBuffer.PositionKind);
+    if (!positions) {
+      return;
+    }
+    const time = performance.now() * 0.001;
+    for (let i = 0;i < positions.length; i += 3) {
+      const x = originalPositions[i] ?? 0;
+      const z = originalPositions[i + 2] ?? 0;
+      positions[i + 1] = Math.sin(x * 2 + time * 2) * 0.1 + Math.cos(z * 2 + time * 1.5) * 0.1 + Math.sin((x + z) * 3 + time * 3) * 0.03;
+    }
+    buoys.forEach((buoy, index) => {
+      const waveHeight = Math.sin(buoy.baseX * 1.5 + time * 1.5) * 0.08 + Math.cos(buoy.baseZ * 1.8 + time * 1.2) * 0.06 + Math.sin((buoy.baseX + buoy.baseZ) * 3 + time * 3) * 0.03;
+      buoy.mesh.position.y = waveHeight + 0.5;
+      buoy.mesh.position.x = buoy.baseX + Math.sin(time * 0.2 + index) * 0.5;
+      buoy.mesh.position.z = buoy.baseZ + Math.cos(time * 0.15 + index) * 0.5;
+      buoy.mesh.rotation.x = Math.sin(time * 2 + index) * 0.08;
+      buoy.mesh.rotation.z = Math.cos(time * 1.5 + index) * 0.08;
+    });
+    ground.updateVerticesData(VertexBuffer.PositionKind, positions);
+    const indices = ground.getIndices();
+    if (indices) {
+      const normals = [];
+      VertexData.ComputeNormals(positions, indices, normals);
+      ground.updateVerticesData(VertexBuffer.NormalKind, normals);
+    }
+  });
+}
+function createBuoys(scene) {
+  const buoys = [];
+  for (let i = 0;i < 20; i++) {
+    const buoy = MeshBuilder.CreateBox(`buoy${i}`, { size: 0.3 }, scene);
+    const baseX = Math.random() * 48 - 24;
+    const baseZ = Math.random() * 48 - 24;
+    buoy.position.x = baseX;
+    buoy.position.z = baseZ;
+    buoy.position.y = 0.1;
+    buoys.push({ mesh: buoy, baseX, baseZ });
+  }
+  return buoys;
+}
+function spawnTsunami(scene, ship) {
+  let sceneChanging = false;
+  const wave = MeshBuilder.CreateBox("tsunami", {
+    width: 40,
+    height: 15,
+    depth: 40
+  }, scene);
+  const waveMat = new StandardMaterial("waveMat", scene);
+  waveMat.diffuseColor = new Color3(0, 0.3, 1);
+  waveMat.alpha = 0.8;
+  wave.material = waveMat;
+  wave.position = new Vector3(-50, 7, ship.position.z);
+  scene.onBeforeRenderObservable.add(() => {
+    wave.position.x += 0.15;
+    const distance = Vector3.Distance(wave.position, ship.position);
+    if (distance < 12 && !sceneChanging) {
+      sceneChanging = true;
+      if (distance < 12) {
+        console.log("Ship hit!");
+        console.log("Calling switchScene");
+        switchScene(1);
+      }
+    }
+  });
+}
+function createStartScene(engine) {
+  const sceneData = {
+    scene: new Scene(engine),
+    skybox: null,
+    ship: undefined
+  };
+  sceneData.light = createLights(sceneData.scene);
+  sceneData.camera = createCamera(sceneData.scene);
+  sceneData.ground = createWaterGround(sceneData.scene);
+  sceneData.skybox = createSky(sceneData.scene);
+  const buoys = createBuoys(sceneData.scene);
+  animateWaves(sceneData.scene, sceneData.ground, buoys);
+  const tsunamiWarning = createUI(sceneData.scene);
+  sceneData.ship = createShip(sceneData.scene, sceneData.camera, buoys, tsunamiWarning);
+  return sceneData;
+}
+
 // scene2/createStartScene.ts
 function createLight(scene) {
   const light = new HemisphericLight("light", new Vector3(0, 1, 0), scene);
   light.intensity = 0.9;
   return light;
+}
+function createSky2(scene) {
+  const skybox = MeshBuilder.CreateBox("skyBox", { size: 150 }, scene);
+  const skyboxMaterial = new StandardMaterial("skyBox", scene);
+  skyboxMaterial.backFaceCulling = false;
+  skyboxMaterial.reflectionTexture = new CubeTexture("assets/skybox/skybox", scene);
+  skyboxMaterial.reflectionTexture.coordinatesMode = Texture.SKYBOX_MODE;
+  skyboxMaterial.diffuseColor = new Color3(0, 0, 0);
+  skyboxMaterial.specularColor = new Color3(0, 0, 0);
+  skybox.material = skyboxMaterial;
+  return skybox;
 }
 function createWreckedShip(scene) {
   const assetsManager = new AssetsManager(scene);
@@ -335398,11 +335421,11 @@ function createWreckedShip(scene) {
     if (!ship) {
       return;
     }
-    ship.position = new Vector3(-4, -0.3, -2);
+    ship.position = new Vector3(6, -1.1, 5);
     ship.scaling = new Vector3(0.5, 0.5, 0.5);
-    ship.rotation.x = Math.PI / 12;
-    ship.rotation.z = Math.PI / 2.5;
-    ship.rotation.y = Math.PI / 4;
+    ship.rotation.x = Math.PI / 6;
+    ship.rotation.z = Math.PI / 1.8;
+    ship.rotation.y = Math.PI / 3;
   };
   assetsManager.load();
 }
@@ -335433,10 +335456,25 @@ function createCamera2(scene, player) {
   camera.attachControl();
   return camera;
 }
+function createWater(scene) {
+  const water = MeshBuilder.CreateGround("water", {
+    width: 200,
+    height: 200
+  }, scene);
+  water.position.y = -1.3;
+  const waterMat = new StandardMaterial("waterMat", scene);
+  waterMat.diffuseColor = new Color3(0.1, 0.4, 0.8);
+  waterMat.alpha = 0.85;
+  water.material = waterMat;
+  return water;
+}
 function createSupplies(scene) {
   const supplies = [];
+  const crateMaterial = new StandardMaterial("crateMaterial", scene);
+  crateMaterial.diffuseTexture = new Texture("assets/textures/crate.png", scene);
   for (let i = 0;i < 5; i++) {
     const supply = MeshBuilder.CreateBox(`supply${i}`, { size: 0.7 }, scene);
+    supply.material = crateMaterial;
     supply.position.x = Math.random() * 10 - 5;
     supply.position.z = Math.random() * 10 - 5;
     supply.position.y = 0.5;
@@ -335445,8 +335483,14 @@ function createSupplies(scene) {
   return supplies;
 }
 function setupPlayerMovement(scene, player, supplies, winText) {
+  const winSound = new Sound("winSound", "assets/audio/win.mp3", scene, null, {
+    autoplay: false,
+    loop: false,
+    volume: 1
+  });
   const keys = {};
   let score = 0;
+  let falling = false;
   scene.onKeyboardObservable.add((keyboardInfo) => {
     const key = keyboardInfo.event.key.toLowerCase();
     if (keyboardInfo.type === KeyboardEventTypes.KEYDOWN) {
@@ -335458,17 +335502,31 @@ function setupPlayerMovement(scene, player, supplies, winText) {
   });
   scene.onBeforeRenderObservable.add(() => {
     const speed = 0.1;
-    if (keys["w"]) {
+    if (keys["w"] && !falling) {
       player.position.z += speed;
     }
-    if (keys["s"]) {
+    if (keys["s"] && !falling) {
       player.position.z -= speed;
     }
-    if (keys["a"]) {
+    if (keys["a"] && !falling) {
       player.position.x -= speed;
     }
-    if (keys["d"]) {
+    if (keys["d"] && !falling) {
       player.position.x += speed;
+    }
+    const distanceFromCentre = Math.sqrt(player.position.x * player.position.x + player.position.z * player.position.z);
+    if (distanceFromCentre > 8 && !falling) {
+      falling = true;
+    }
+    if (falling) {
+      player.position.y -= 0.15;
+      if (player.position.y < -10) {
+        player.position.x = 0;
+        player.position.y = 1;
+        player.position.z = 0;
+        falling = false;
+        console.log("Respawned");
+      }
     }
     supplies.forEach((supply) => {
       if (!supply.isEnabled()) {
@@ -335481,6 +335539,8 @@ function setupPlayerMovement(scene, player, supplies, winText) {
         console.log("Supplies:", score, "/5");
         if (score >= 5) {
           winText.isVisible = true;
+          console.log("Playing sound");
+          winSound.play();
           console.log("YOU SURVIVED!");
         }
       }
@@ -335502,6 +335562,8 @@ function createStartScene2(engine) {
     ship: undefined
   };
   sceneData.light = createLight(scene);
+  sceneData.skybox = createSky2(scene);
+  createWater(scene);
   const island = createIsland(scene);
   sceneData.ground = island;
   createWreckedShip(scene);
@@ -335513,22 +335575,6 @@ function createStartScene2(engine) {
 }
 
 // gui/createStartGui.ts
-function createSceneButton(scene, name, note, index, x, y, advtex) {
-  let button = Button.CreateSimpleButton(name, note);
-  button.left = x;
-  button.top = y;
-  button.width = "80px";
-  button.height = "30px";
-  button.color = "white";
-  button.cornerRadius = 20;
-  button.background = "purple";
-  button.onPointerUpObservable.add(function() {
-    console.log("Button {index} has been clicked");
-    setSceneIndex(index - 1);
-  });
-  advtex.addControl(button);
-  return button;
-}
 function createArcRotateCamera(scene) {
   let camAlpha = -Math.PI / 2, camBeta = Math.PI / 2.5, camDist = 10, camTarget = new Vector3(0, 0, 0);
   let camera = new ArcRotateCamera("camera1", camAlpha, camBeta, camDist, camTarget, scene);
@@ -335538,8 +335584,6 @@ function createArcRotateCamera(scene) {
 function createStartGui(engine) {
   let guiData = { scene: new Scene(engine) };
   guiData.advancedTexture = AdvancedDynamicTexture.CreateFullscreenUI("myUI", true);
-  guiData.button1 = createSceneButton(guiData.scene, "but1", "1", 1, "-150px", "120px", guiData.advancedTexture);
-  guiData.button2 = createSceneButton(guiData.scene, "but2", "2", 2, "-50px", "120px", guiData.advancedTexture);
   guiData.camera = createArcRotateCamera(guiData.scene);
   return guiData;
 }
