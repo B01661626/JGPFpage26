@@ -276,6 +276,46 @@
      wave.position.x += 0.15;
     </code></pre>
 
+    <p> 
+        The GUI is updated to inform the player that the tsunami is approaching.
+    </p>
+
+    <pre><code>
+        function createUI(scene: Scene) {
+    const ui =
+        AdvancedDynamicTexture
+            .CreateFullscreenUI(
+                "UI",
+                true,                scene
+            );
+
+    const tsunamiWarning =
+        new TextBlock();
+
+    tsunamiWarning.text =
+        "⚠ TSUNAMI APPROACHING ⚠";
+
+    tsunamiWarning.color =
+        "red";
+
+    tsunamiWarning.fontSize =
+        48;
+
+    tsunamiWarning.isVisible =
+        false;
+
+    ui.addControl(
+        tsunamiWarning
+    );
+
+    return tsunamiWarning;
+}
+    </code></pre>
+
+    <p>
+        This is then called when the player collects five buoys and the tsunami is spawned.
+    </p>
+
     <p>
 
         When the wave collides with the ship, the game transitions to the
@@ -322,7 +362,7 @@
     <h3>Island Creation</h3>
 
     <pre><code>
-const island = MeshBuilder.CreateCylinder(
+    const island = MeshBuilder.CreateCylinder(
     "island",
     {
         diameterTop: 15,
@@ -330,7 +370,7 @@ const island = MeshBuilder.CreateCylinder(
         height: 3
     },
     scene
-);
+   );
     </code></pre>
 
     <p>
@@ -358,6 +398,80 @@ const island = MeshBuilder.CreateCylinder(
     );
     </code></pre>
 
+    <p>
+        When all supplies are collected, the player is informed that they have completed the game.
+    </p>
+
+    <pre><code>
+            supplies.forEach(
+                (supply) => {
+
+                    if (
+                        !supply.isEnabled()
+                    ) {
+                        return;
+                    }
+
+                    const distance =
+                        Vector3.Distance(
+                            player.position,
+                            supply.position
+                        );
+
+                    if (
+                        distance < 1
+                    ) {
+
+                        supply.setEnabled(
+                            false
+                        );
+
+                        score++;
+
+                        console.log(
+                            "Supplies:",
+                            score,
+                            "/5"
+                        );
+
+                        if (
+                            score >= 5
+                        ) {
+
+                            winText.isVisible =
+                                true;
+
+                            console.log("Playing sound");
+                            winSound.play();
+
+                            console.log(
+                                "YOU SURVIVED!"
+                            );
+                        }
+                    }
+                }
+            );
+    </code></pre>
+
+    <p>
+        A sound effect is played when the player collects all supplies. 
+        This was done to make it feel more like a game and also add the interaction of sound playing when a condition is met. 
+    </p>
+
+    <pre><code>
+    const winSound = new Sound(
+    "winSound",
+    "assets/audio/win.mp3",
+    scene,
+    null,
+    {
+        autoplay: false,
+        loop: false,
+        volume: 1
+    }
+    );
+    </code></pre>
+
     <h3>Wrecked Ship</h3>
 
     <p>
@@ -369,7 +483,12 @@ const island = MeshBuilder.CreateCylinder(
     </p>
 
     <pre><code>
-ship.position =
+    const ship = MeshBuilder.CreateBox(
+        "ship",
+        { width: 2, height: 1, depth: 4 },
+        scene
+    );
+    ship.position =
     new Vector3(
         -4,
         -0.3,
@@ -388,7 +507,82 @@ ship.position =
      Math.PI / 4;
     </code></pre>   
 
-    <section id="assets"></section>
+    </section id="code">
+
+    <h2>Code Structure</h2>
+
+    <p>
+        The code structure of this project is organized into several key files and folders. 
+        These files are the index.html, style.css, index.ts, interfaces.d.ts, sceneManager.ts,
+        assets folder and then two seperate createStartScene.ts for scene1 and scene2.
+    </p>
+
+    <p>
+        The sceneManager.ts script allowed for the transition between scenes1 and 2 to be possible with the use of the switchScene function. 
+    </p>
+
+    <pre><code>
+        let changeScene:
+    ((index:number)=>void) | null = null;
+
+    export function setSceneSwitcher(
+    fn:(index:number)=>void
+    ){
+    changeScene = fn;
+    }
+
+    export function switchScene(
+    index:number
+    ){
+    changeScene?.(index);
+    }
+    </code></pre>
+
+    <p>
+        This is later used for the switchScene function to be called when the tsunami event is triggered in scene1.
+    </p>
+
+    <pre><code>
+        import {
+  Scene,
+  Mesh,
+  HemisphericLight,
+  Camera,
+} from "@babylonjs/core";
+
+import {
+  AdvancedDynamicTexture,
+  Button,
+} from "@babylonjs/gui";
+
+export interface SceneData {
+      ship: void;
+      skybox: Mesh;
+      scene:     Scene;
+      light?:    HemisphericLight;
+      ground?:   Mesh;
+      cylinder?: Mesh;
+      sphere?:   Mesh;
+      box?:      Mesh
+      torus?:    Mesh;
+      tube?:     Mesh; 
+      camera?:   Camera;
+}
+
+export interface GuiData {
+      scene: Scene;
+      advancedTexture?: AdvancedDynamicTexture;
+      camera?: Camera;
+}
+    </code></pre>
+
+    <p>
+        The interfaces.d.ts file was used to define the SceneData and GuiData interfaces. 
+        This allowed for better type checking and code completion when working with the scene and GUI data.
+    </p>
+
+</section>
+    <section id="assets">
 
     <h2>Assets</h2>
 
@@ -402,6 +596,8 @@ ship.position =
         These were chosen as they fit the game very well and were free to use.
     <p>
     
+
+    </section>
 
     
 </head>
