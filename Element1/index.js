@@ -296849,128 +296849,173 @@ RegisterNativeXRFrame();
 init_sceneFragmentDeclaration();
 
 // createStartScene.ts
-function createBox(scene) {
-  let box = MeshBuilder.CreateBox("box", {}, scene);
-  box.position.y = 3;
-  box.position.y = 0.51;
-  return box;
-}
-function createPointLight(scene) {
-  const light = new PointLight("light", new Vector3(-1, 1, 0), scene);
-  light.position = new Vector3(5, 20, 10);
-  light.intensity = 0.3;
-  light.diffuse = new Color3(0.5, 1, 1);
-  light.specular = new Color3(0.8, 1, 1);
-  return light;
-}
-function createDirectionalLight(scene) {
-  const light = new DirectionalLight("light", new Vector3(0.2, -1, 0.2), scene);
-  light.position = new Vector3(20, 40, 20);
-  light.intensity = 0.7;
-  light.diffuse = new Color3(1, 0, 0);
-  light.specular = new Color3(0, 1, 0);
-  return light;
-}
-function createSpotLight(scene) {
-  const light = new SpotLight("light", new Vector3(1, 5, -3), new Vector3(0, -1, 0), Math.PI / 3, 20, scene);
-  light.intensity = 0.7;
-  light.diffuse = new Color3(1, 0, 0);
-  light.specular = new Color3(0, 1, 0);
-  return light;
-}
-function createHemisphericLight(scene) {
-  const light = new HemisphericLight("light", new Vector3(1, 10, 0), scene);
-  light.intensity = 0.3;
-  light.diffuse = new Color3(1, 0, 0);
-  light.specular = new Color3(0, 1, 0);
-  light.groundColor = new Color3(0, 1, 0);
-  return light;
-}
-function createShadows(light, sphere, box) {
-  const shadower = new ShadowGenerator(1024, light);
-  const shadowmap = shadower.getShadowMap();
-  shadowmap.renderList.push(sphere, box);
-  shadower.setDarkness(0.2);
-  shadower.useBlurExponentialShadowMap = true;
-  shadower.blurScale = 4;
-  shadower.blurBoxOffset = 1;
-  shadower.useKernelBlur = true;
-  shadower.blurKernel = 64;
-  shadower.bias = 0;
-  return shadower;
-}
-function createSphere(scene) {
-  let sphere = MeshBuilder.CreateSphere("sphere", { diameter: 2, segments: 32 }, scene);
-  sphere.position.y = 1.5;
-  return sphere;
+function createCamera(scene) {
+  const camera = new ArcRotateCamera("camera", -Math.PI / 2, Math.PI / 3, 25, Vector3.Zero(), scene);
+  camera.attachControl();
+  return camera;
 }
 function createGround(scene) {
-  let ground = MeshBuilder.CreateGround("ground", { width: 6, height: 6 }, scene);
-  var groundMaterial = new StandardMaterial("groundMaterial", scene);
-  groundMaterial.backFaceCulling = false;
-  ground.material = groundMaterial;
+  const ground = MeshBuilder.CreateGround("ground", {
+    width: 20,
+    height: 20
+  }, scene);
+  const material = new StandardMaterial("groundMaterial", scene);
+  material.diffuseColor = new Color3(0.15, 0.15, 0.15);
+  ground.material = material;
   ground.receiveShadows = true;
   return ground;
 }
-function createArcRotateCamera(scene) {
-  let camAlpha = -Math.PI / 2, camBeta = Math.PI / 2.5, camDist = 10, camTarget = new Vector3(0, 0, 0);
-  let camera = new ArcRotateCamera("camera1", camAlpha, camBeta, camDist, camTarget, scene);
-  camera.attachControl(true);
-  return camera;
+function createDirectionalLight(scene) {
+  const light = new DirectionalLight("dirLight", new Vector3(-1, -2, -1), scene);
+  light.position = new Vector3(15, 20, 15);
+  light.intensity = 1;
+  return light;
+}
+function createPointLight(scene) {
+  const light = new PointLight("pointLight", new Vector3(0, 10, 0), scene);
+  light.diffuse = new Color3(0, 1, 1);
+  return light;
+}
+function createSpotLight(scene) {
+  const light = new SpotLight("spotLight", new Vector3(-10, 15, -10), new Vector3(1, -1, 1), Math.PI / 3, 2, scene);
+  light.diffuse = new Color3(1, 1, 0);
+  return light;
+}
+function createHemisphericLight(scene) {
+  const light = new HemisphericLight("hemi", new Vector3(0, 1, 0), scene);
+  light.intensity = 0.4;
+  return light;
+}
+function createMaterials(scene) {
+  const red = new StandardMaterial("red", scene);
+  red.diffuseColor = new Color3(1, 0, 0);
+  const blue = new StandardMaterial("blue", scene);
+  blue.diffuseColor = new Color3(0, 0, 1);
+  const green = new StandardMaterial("green", scene);
+  green.diffuseColor = new Color3(0, 1, 0);
+  const yellow = new StandardMaterial("yellow", scene);
+  yellow.diffuseColor = new Color3(1, 1, 0);
+  const purple = new StandardMaterial("purple", scene);
+  purple.diffuseColor = new Color3(1, 0, 1);
+  return {
+    red,
+    blue,
+    green,
+    yellow,
+    purple
+  };
+}
+function createMeshes(scene, materials) {
+  const sphere = MeshBuilder.CreateSphere("sphere", {
+    diameter: 3
+  }, scene);
+  sphere.position = new Vector3(0, 2, 0);
+  sphere.material = materials.blue;
+  const box = MeshBuilder.CreateBox("box", {
+    size: 2
+  }, scene);
+  box.position = new Vector3(0, 6, 4);
+  box.material = materials.purple;
+  const cylinder = MeshBuilder.CreateCylinder("cylinder", {
+    height: 4,
+    diameter: 1.5
+  }, scene);
+  cylinder.position = new Vector3(-6, 2, 0);
+  cylinder.material = materials.red;
+  const torus = MeshBuilder.CreateTorus("torus", {
+    diameter: 4,
+    thickness: 0.5
+  }, scene);
+  torus.position = new Vector3(6, 3, 0);
+  torus.material = materials.yellow;
+  const cone = MeshBuilder.CreateCylinder("cone", {
+    diameterTop: 0,
+    diameterBottom: 2,
+    height: 4
+  }, scene);
+  cone.position = new Vector3(0, 2, -6);
+  cone.material = materials.green;
+  return {
+    box,
+    sphere,
+    cylinder,
+    torus,
+    cone
+  };
+}
+function createShadows(light, meshes) {
+  const shadows = new ShadowGenerator(2048, light);
+  meshes.forEach((mesh) => {
+    shadows.addShadowCaster(mesh);
+  });
+  shadows.useBlurExponentialShadowMap = true;
+  return shadows;
 }
 function createStartScene(engine) {
-  let scene = new Scene(engine);
-  let box = createBox(scene);
-  let lightBulb = createPointLight(scene);
-  let lightDirectional = createDirectionalLight(scene);
-  let lightSpot = createSpotLight(scene);
-  let lightHemispheric = createHemisphericLight(scene);
-  let sphere = createSphere(scene);
-  let ground = createGround(scene);
-  let camera = createArcRotateCamera(scene);
-  let shadowGenerator = createShadows(lightDirectional, sphere, box);
-  let that = {
+  const scene = new Scene(engine);
+  const materials = createMaterials(scene);
+  const ground = createGround(scene);
+  const {
+    box,
+    sphere,
+    cylinder,
+    torus,
+    cone
+  } = createMeshes(scene, materials);
+  const lightBulb = createPointLight(scene);
+  const lightDirectional = createDirectionalLight(scene);
+  const lightSpot = createSpotLight(scene);
+  const lightHemispheric = createHemisphericLight(scene);
+  const camera = createCamera(scene);
+  const shadowGenerator = createShadows(lightDirectional, [
+    box,
+    sphere,
+    cylinder,
+    torus,
+    cone
+  ]);
+  return {
     scene,
     box,
+    sphere,
+    cylinder,
+    torus,
+    cone,
     lightBulb,
     lightDirectional,
     lightSpot,
     lightHemispheric,
-    sphere,
     ground,
     camera,
     shadowGenerator
   };
-  return that;
 }
 
 // createRunScene.ts
-var boxAngle = 0.3;
+var boxAngle = 0;
 var boxSpeed = 0.01;
+var torusSpeed = 0.02;
+var coneSpeed = 0.015;
 var lightAngle = 0;
 var lightSpeed = 0.005;
-var lightXpos = 1;
-var lightZpos = 5;
-var verticalSpeed = 0.006;
-var verticalAngle = 0;
-var verticalRangeY = 0.3;
-var boxPositionY = 4;
-var spherePositionY = 1.5;
+var lightXPos = 1;
+var lightZPos = 5;
+var floatAngle = 0;
+var floatSpeed = 0.01;
 function createRunScene(runScene) {
   runScene.scene.onAfterRenderObservable.add(() => {
-    const axis = new Vector3(0, 0, 1).normalize();
-    const quat = Quaternion.RotationAxis(axis, boxAngle * 2 * Math.PI);
-    runScene.box.rotationQuaternion = quat;
+    const boxQuat = Quaternion.RotationAxis(Vector3.Up(), boxAngle);
+    runScene.box.rotationQuaternion = boxQuat;
     boxAngle += boxSpeed;
-    boxAngle %= 1;
-    runScene.lightSpot.position = new Vector3(lightXpos + 8 * Math.sin(lightAngle * 2 * Math.PI), 20, lightZpos + 10 * Math.cos(lightAngle * 2 * Math.PI));
-    runScene.lightSpot.intensity = 0.7 * Math.sin(lightAngle * 2 * Math.PI);
+    runScene.torus.rotation.x += torusSpeed;
+    runScene.torus.rotation.y += torusSpeed;
+    runScene.cone.rotation.y += coneSpeed;
+    runScene.sphere.position.y = 2 + Math.sin(floatAngle) * 0.5;
+    runScene.cylinder.position.y = 2 + Math.cos(floatAngle) * 0.4;
+    floatAngle += floatSpeed;
+    runScene.lightSpot.position = new Vector3(lightXPos + 8 * Math.sin(lightAngle), 20, lightZPos + 8 * Math.cos(lightAngle));
+    runScene.lightSpot.intensity = 0.8 + Math.sin(lightAngle) * 0.3;
     lightAngle += lightSpeed;
-    lightAngle %= 1;
-    runScene.box.position.y = boxPositionY + verticalRangeY * Math.sin(verticalAngle * 2 * Math.PI);
-    runScene.sphere.position.y = spherePositionY - verticalRangeY * Math.sin(verticalAngle * 2 * Math.PI);
-    verticalAngle += verticalSpeed;
-    verticalAngle %= 1;
   });
 }
 
@@ -296981,6 +297026,11 @@ canvas.id = CanvasName;
 canvas.width = 800;
 canvas.height = 400;
 canvas.classList.add("background-canvas");
+document.body.style.display = "flex";
+document.body.style.justifyContent = "center";
+document.body.style.alignItems = "center";
+document.body.style.height = "100vh";
+document.body.style.margin = "0";
 document.body.appendChild(canvas);
 var eng = new Engine(canvas, true, {}, true);
 var startScene = createStartScene(eng);

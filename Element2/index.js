@@ -316166,6 +316166,9 @@ function createArcRotateCamera(scene) {
 }
 function createStartScene({ engine }) {
   let scene = new Scene(engine);
+  scene.fogMode = Scene.FOGMODE_EXP2;
+  scene.fogDensity = 0.02;
+  scene.fogColor = new Color3(0.8, 0.9, 1);
   let ground = createGround(scene);
   let sky = createSky(scene);
   let lightHemispheric = createHemisphericLight(scene);
@@ -316179,14 +316182,27 @@ function createStartScene({ engine }) {
     ground,
     sky,
     lightHemispheric,
-    camera
+    camera,
+    runScene: undefined
   };
   return that;
 }
 
 // createRunScene.ts
+var sunAngle = 0;
 function createRunScene(runScene) {
-  runScene.scene.onAfterRenderObservable.add(() => {});
+  runScene.scene.onBeforeRenderObservable.add(() => {
+    sunAngle += 0.002;
+    const daylight = (Math.sin(sunAngle) + 1) / 2;
+    runScene.lightHemispheric.intensity = 0.2 + daylight;
+    runScene.scene.clearColor = new Color4(0.1 + daylight * 0.5, 0.2 + daylight * 0.6, 0.4 + daylight * 0.5, 1);
+    if (runScene.monument) {
+      runScene.monument.rotation.y += 0.01;
+    }
+    if (runScene.monument) {
+      runScene.monument.position.y = 2 + Math.sin(sunAngle * 2) * 0.3;
+    }
+  });
 }
 
 // index.ts

@@ -309500,7 +309500,7 @@ function createBox1(scene) {
   box.position.y = 3;
   box.position.z = 1;
   var texture = new StandardMaterial("reflective", scene);
-  texture.ambientTexture = new Texture("./assets/textures/wood.jpg", scene);
+  texture.ambientTexture = new Texture("assets/textures/crate.png", scene);
   texture.diffuseColor = new Color3(1, 1, 1);
   box.material = texture;
   new PhysicsAggregate(box, PhysicsShapeType.BOX, { mass: 0.2, restitution: 0.1, friction: 0.4 }, scene);
@@ -309512,7 +309512,7 @@ function createBox2(scene) {
   box.position.y = 5;
   box.position.z = 1;
   var texture = new StandardMaterial("reflective", scene);
-  texture.ambientTexture = new Texture("./assets/textures/wood.jpg", scene);
+  texture.ambientTexture = new Texture("assets/textures/crate.png", scene);
   texture.diffuseColor = new Color3(1, 1, 1);
   box.material = texture;
   new PhysicsAggregate(box, PhysicsShapeType.BOX, { mass: 0.2, restitution: 0.1, friction: 0.4 }, scene);
@@ -309596,7 +309596,17 @@ async function createStartScene(engine) {
 
 // createRunScene.ts
 function createRunScene(runScene) {
-  runScene.scene.onAfterRenderObservable.add(() => {});
+  runScene.scene.onBeforeRenderObservable.add(() => {
+    if (!runScene.farmer) {
+      return;
+    }
+    if (runScene.camera && "target" in runScene.camera) {
+      runScene.camera.target = Vector3.Lerp(runScene.camera.target, runScene.farmer.position, 0.05);
+    }
+    if (runScene.farmer.position.y < -10) {
+      runScene.farmer.position = new Vector3(0, 2, 0);
+    }
+  });
 }
 
 // ../node_modules/@babylonjs/loaders/glTF/2.0/glTFLoader.pure.js
